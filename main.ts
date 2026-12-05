@@ -65,29 +65,39 @@ for (let i = 0; i < 140; i++) {
 const HX = 512, HY = 430;
 c.fill(ellipse(512, 960, 300, 40), P.grassDark, { soft: 40, alpha: 0.5, mode: "multiply" });
 const body = ellipse(512, 770, 225, 190);
-// Wagging tail behind the body, with two little motion arcs.
-const tailPts = bezier([300, 860], [215, 850], [190, 770], [228, 712], 24);
-c.fill(stroke(tailPts, 46, 18), (x, y) => furPaint(x, y));
-c.fill(stroke(tailPts.slice(16), 20, 16), P.caramel);
-for (const [r, a0] of [[70, 0], [100, 0.1]] as const) {
+// Wagging tail: a filled, tapered caramel tail whose root is tucked behind the haunch (drawn before
+// the body), with a cream tip and two motion arcs. (Review: the cream version vanished against the
+// sky and read as a thin detached stroke.)
+const tailPts = bezier([360, 880], [250, 890], [190, 810], [212, 700], 30);
+const tail = stroke(tailPts, 58, 22);
+c.fill(tail, (x, y, d) => {
+  const tip = smooth(760, 715, y); // cream tip
+  const col = mixRGB(P.caramel, P.fur, tip);
+  return mixRGB(col, P.caramelDark, smooth(-10, 0, d) * 0.6);
+});
+for (const [r, a0] of [[62, 0], [88, 0.08]] as const) {
   const arc = Array.from({ length: 12 }, (_, i) => {
-    const a = -2.5 + a0 + i * 0.07;
-    return [262 + r * Math.cos(a), 790 + r * Math.sin(a)] as [number, number];
+    const a = -2.75 + a0 + i * 0.075;
+    return [262 + r * Math.cos(a), 742 + r * Math.sin(a)] as [number, number];
   });
-  c.fill(stroke(arc, 5, 2), P.caramelDark, { alpha: 0.5 });
+  c.fill(stroke(arc, 5, 2), P.caramelDark, { alpha: 0.55 });
 }
 c.fill(body, (x, y) => furPaint(x, y));
 // Lighter bib on the chest (a soft ellipse; a spiky tuft read as a wedge at thumbnail size).
 c.fill(ellipse(512, 720, 90, 70), P.fur, { soft: 40, alpha: 0.9 });
 c.fill(intersect(ellipse(690, 800, 90, 120), body), P.caramel, { soft: 3 }); // flank patch, inside the body
 for (const s of [-1, 1]) {
-  const lx = 512 + s * 78;
-  const leg = capsule(lx, 740, lx + s * 6, 905, 50, 46);
+  // Slightly splayed front legs: chubby at the shoulder, rounding into big paws turned a little out.
+  const top = 512 + s * 64, foot = 512 + s * 104;
+  const leg = capsule(top, 745, foot, 900, 54, 46);
   // A soft crease on the inner side of each leg separates it from the chest.
-  c.fill(capsule(lx - s * 40, 770, lx - s * 36, 905, 14, 12), P.furShade, { soft: 22, alpha: 0.9, mode: "multiply" });
+  c.fill(capsule(top - s * 44, 775, foot - s * 42, 905, 14, 12), P.furShade, { soft: 22, alpha: 0.9, mode: "multiply" });
   c.fill(leg, (x, y, d) => mixRGB(furPaint(x, y), P.furShade, smooth(-14, 0, d) * 0.55));
-  c.fill(ellipse(lx + s * 8, 925, 64, 42), (x, y) => mixRGB(P.fur, P.furShade, smooth(905, 965, y) * 0.8));
-  for (const dx of [-22, 0, 22]) c.fill(capsule(lx + s * 8 + dx, 935, lx + s * 8 + dx * 1.05, 962, 3, 2), P.furShade);
+  const pawShape = rotate(ellipse(foot + s * 6, 928, 68, 44), s * 0.12, foot + s * 6, 928);
+  c.fill(pawShape, (x, y, d) => mixRGB(mixRGB(P.fur, P.furShade, smooth(905, 968, y) * 0.7), P.furShade, smooth(-8, 0, d) * 0.5));
+  for (const dx of [-24, 0, 24]) {
+    c.fill(rotate(capsule(foot + s * 6 + dx, 940, foot + s * 6 + dx * 1.05, 966, 3, 2), s * 0.12, foot + s * 6, 928), P.furShade);
+  }
 }
 // Shadow from the head on the chest, and the collar with its tag.
 c.fill(ellipse(512, 640, 200, 50), P.furShade, { soft: 60, alpha: 0.8, mode: "multiply" });
@@ -130,7 +140,7 @@ ear(1);
 function eye(ex: number, ey: number, s: number): void {
   c.fill(ellipse(ex, ey, 58, 62), P.eye);
   c.fill(ellipse(ex, ey, 52, 56), P.sclera);
-  const ix = ex - s * 19, iy = ey + 12; // cross-eyed: both gazes meet on the bubble
+  const ix = ex - s * 19, iy = ey + 22; // cross-eyed and lowered: both gazes meet on the bubble on the nose
   c.fill(intersect(ellipse(ix, iy, 44, 48), ellipse(ex, ey, 52, 56)), (x, y) => {
     const r = Math.hypot(x - ix, y - iy) / 46;
     return mixRGB(P.iris, P.eye, smooth(0.45, 0.95, r));
@@ -163,13 +173,13 @@ c.fill(union(
 for (const [dx, dy] of [[-60, 120], [-78, 104], [-52, 100], [60, 120], [78, 104], [52, 100]]) c.fill(circle(HX + dx, HY + dy, 3.2), P.furShade);
 
 // ---------- the bubble on the nose ----------
-// It rests on the top of the nose: a soft contact shadow, then a bolder film than the drifting ones.
-c.fill(ellipse(HX + 2, NY - 26, 26, 6), P.nose, { soft: 8, alpha: 0.35 });
-bubble(HX + 2, NY - 70, 46, 1.6);
+// Review: it now sits on the nose itself, below eye level, instead of floating between the eyes.
+// The nose shows through the film, which is what sells "on the nose" at thumbnail size.
+bubble(HX + 8, NY + 2, 34, 1.7);
 
 // A few blades in front of the paws, so the puppy sits in the grass rather than on it.
-for (let i = 0; i < 26; i++) {
-  const x = 300 + rnd() * 430, y = 975 + rnd() * 50, h = 18 + rnd() * 26, lean = (rnd() - 0.5) * 20;
+for (let i = 0; i < 48; i++) {
+  const x = 330 + rnd() * 370, y = 962 + rnd() * 50, h = 24 + rnd() * 26, lean = (rnd() - 0.5) * 20;
   c.fill(stroke(bezier([x, y], [x + lean * 0.3, y - h * 0.4], [x + lean * 0.7, y - h * 0.8], [x + lean, y - h], 6), 6, 1), rnd() < 0.5 ? P.grassDark : P.grass, { alpha: 0.9 });
 }
 
