@@ -65,7 +65,20 @@ for (let i = 0; i < 140; i++) {
 const HX = 512, HY = 430;
 c.fill(ellipse(512, 960, 300, 40), P.grassDark, { soft: 40, alpha: 0.5, mode: "multiply" });
 const body = ellipse(512, 770, 225, 190);
+// Wagging tail behind the body, with two little motion arcs.
+const tailPts = bezier([300, 860], [215, 850], [190, 770], [228, 712], 24);
+c.fill(stroke(tailPts, 46, 18), (x, y) => furPaint(x, y));
+c.fill(stroke(tailPts.slice(16), 20, 16), P.caramel);
+for (const [r, a0] of [[70, 0], [100, 0.1]] as const) {
+  const arc = Array.from({ length: 12 }, (_, i) => {
+    const a = -2.5 + a0 + i * 0.07;
+    return [262 + r * Math.cos(a), 790 + r * Math.sin(a)] as [number, number];
+  });
+  c.fill(stroke(arc, 5, 2), P.caramelDark, { alpha: 0.5 });
+}
 c.fill(body, (x, y) => furPaint(x, y));
+// Lighter bib on the chest (a soft ellipse; a spiky tuft read as a wedge at thumbnail size).
+c.fill(ellipse(512, 720, 90, 70), P.fur, { soft: 40, alpha: 0.9 });
 c.fill(intersect(ellipse(690, 800, 90, 120), body), P.caramel, { soft: 3 }); // flank patch, inside the body
 for (const s of [-1, 1]) {
   const lx = 512 + s * 78;
@@ -105,6 +118,8 @@ function ear(s: number): void {
     const col = mixRGB(P.ear, P.caramel, along * 0.35);
     return mixRGB(col, P.earDark, smooth(-22, 0, d) * 0.6);
   });
+  // Glossy sheen down the ear, on the sunny side.
+  c.fill(capsule(top[0] + s * 14, top[1] + 30, tip[0] + s * 6, tip[1] - 30, 9, 16), P.caramel, { soft: 18, alpha: 0.55, mode: "screen" });
   // Soft shadow the ear throws on the cheek.
   c.fill(intersect(capsule(top[0] - s * 20, top[1] + 30, tip[0] - s * 30, tip[1] - 10, 30, 50), head), P.furShade, { soft: 30, alpha: 0.6, mode: "multiply" });
 }
